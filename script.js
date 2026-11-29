@@ -1,5 +1,40 @@
+// Obsługa cofnięcia zgody Cookiebot: przeładowanie strony tylko przy cofnięciu wcześniej udzielonej kategorii
+let previousConsent = null;
+
+window.addEventListener("CookiebotOnConsentReady", () => {
+  const consent = window.Cookiebot && window.Cookiebot.consent;
+  if (!consent) return;
+
+  const currentConsent = {
+    statistics: Boolean(consent.statistics),
+    marketing: Boolean(consent.marketing),
+  };
+
+  if (previousConsent !== null) {
+    const revokedStatistics = previousConsent.statistics && !currentConsent.statistics;
+    const revokedMarketing = previousConsent.marketing && !currentConsent.marketing;
+
+    if (revokedStatistics || revokedMarketing) {
+      previousConsent = currentConsent;
+      window.location.reload();
+      return;
+    }
+  }
+
+  previousConsent = currentConsent;
+});
+
 document.addEventListener("DOMContentLoaded", () => {
   window.dataLayer = window.dataLayer || [];
+
+  const privacySettingsBtn = document.getElementById("privacy-settings-btn");
+  if (privacySettingsBtn) {
+    privacySettingsBtn.addEventListener("click", () => {
+      if (window.Cookiebot && typeof window.Cookiebot.renew === "function") {
+        window.Cookiebot.renew();
+      }
+    });
+  }
 
   function pushDataLayer(payload) {
     window.dataLayer.push(payload);
